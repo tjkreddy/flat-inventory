@@ -1,5 +1,4 @@
 server.js
 supabase/
 data/
-public/config.js
 *.md
