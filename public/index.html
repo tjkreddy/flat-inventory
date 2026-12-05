@@ -68,6 +68,25 @@
       <option>Bathroom</option><option>Other</option>
     </datalist>
 
+    <dialog id="edit-dialog" class="modal">
+      <form id="edit-form" class="modal-form">
+        <h2>Edit item</h2>
+        <input type="hidden" name="item_id" />
+        <label>Name<input name="name" required /></label>
+        <div class="grid-form">
+          <label>Quantity<input name="quantity" type="number" step="any" min="0" /></label>
+          <label>Unit<input name="unit" list="units" /></label>
+          <label>Category<input name="category" list="categories" /></label>
+          <label>Location<input name="location" list="locations" /></label>
+          <label class="wide">Expiry<input name="expiry" type="date" /></label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" id="edit-cancel">Cancel</button>
+          <button type="submit" class="btn primary">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+
     <div id="toast" class="toast" aria-live="polite"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>

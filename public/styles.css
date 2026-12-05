@@ -233,6 +233,22 @@ input[type="date"], input[type="month"] { color-scheme: dark; }
   font-size: 0.82rem;
 }
 
+.modal {
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--card-2), var(--card));
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 22px;
+  width: min(480px, calc(100vw - 28px));
+  box-shadow: var(--shadow);
+}
+.modal::backdrop { background: rgba(3, 7, 18, 0.72); backdrop-filter: blur(3px); }
+.modal-form { display: flex; flex-direction: column; gap: 14px; }
+.modal-form h2 { margin-bottom: 2px; }
+.modal-form > label { display: flex; flex-direction: column; gap: 5px; font-size: 0.78rem; color: var(--muted); font-weight: 550; }
+.modal .grid-form { margin-top: 0; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
 .two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
 @media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } .grid-form .wide { grid-column: span 1; } }
 

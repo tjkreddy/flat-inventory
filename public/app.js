@@ -135,6 +135,7 @@ function renderInventory() {
               <button data-action="inc" aria-label="Increase">+</button>
             </div>
             <span class="spacer"></span>
+            <button class="btn small" data-action="edit" title="Edit">Edit</button>
             <button class="btn small danger" data-action="del" title="Delete">✕</button>
           </div>
         </article>`;
@@ -183,10 +184,51 @@ $("#inventory-list").addEventListener("click", (e) => {
     const delta = action === "inc" ? 1 : -1;
     const quantity = Math.max(0, Number(item.quantity) + delta);
     mutate(() => query(client.from("inventory").update({ quantity }).eq("id", id)));
+  } else if (action === "edit") {
+    openEdit(item);
   } else if (action === "del") {
     if (!confirm(`Delete "${item.name}"?`)) return;
     mutate(() => query(client.from("inventory").delete().eq("id", id)), "Deleted");
   }
+});
+
+/* ---------- edit dialog ---------- */
+const editDialog = $("#edit-dialog");
+const editForm = $("#edit-form");
+
+function openEdit(item) {
+  editForm.reset();
+  editForm.elements.item_id.value = item.id;
+  editForm.elements.name.value = item.name;
+  editForm.elements.quantity.value = item.quantity;
+  editForm.elements.unit.value = item.unit;
+  editForm.elements.category.value = item.category;
+  editForm.elements.location.value = item.location;
+  editForm.elements.expiry.value = item.expiry || "";
+  editDialog.showModal();
+}
+
+$("#edit-cancel").addEventListener("click", () => editDialog.close());
+editDialog.addEventListener("click", (e) => {
+  if (e.target === editDialog) editDialog.close();
+});
+
+editForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!client) return toast("Configure Supabase first", true);
+  const f = e.target;
+  const payload = {
+    name: f.elements.name.value.trim(),
+    quantity: Number(f.elements.quantity.value) || 0,
+    unit: f.elements.unit.value || "pcs",
+    category: f.elements.category.value || "Other",
+    location: f.elements.location.value || "Pantry",
+    expiry: f.elements.expiry.value || null,
+  };
+  if (!payload.name) return;
+  const id = Number(f.elements.item_id.value);
+  editDialog.close();
+  mutate(() => query(client.from("inventory").update(payload).eq("id", id)), "Item updated");
 });
 
 /* ---------- init ---------- */
