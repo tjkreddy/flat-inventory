@@ -75,6 +75,99 @@ function expiryInfo(dateStr) {
   return { days, level: "", text: `Exp ${dateStr}` };
 }
 
+const GROUP_KEY = "flat.groupBy";
+function storedGroupBy() {
+  try {
+    return localStorage.getItem(GROUP_KEY) === "location" ? "location" : "type";
+  } catch {
+    return "type";
+  }
+}
+
+let groupBy = storedGroupBy();
+let activeFilter = "all";
+const closedGroups = new Set();
+
+function groupValue(i) {
+  return groupBy === "type" ? i.category || "Other" : i.location || "Other";
+}
+
+function matchesFilter(i) {
+  if (activeFilter === "all") return true;
+  if (activeFilter === "low") return Number(i.quantity) <= 1;
+  if (activeFilter === "expiring") {
+    const e = expiryInfo(i.expiry);
+    return Boolean(e && e.days <= 7);
+  }
+  const sep = activeFilter.indexOf(":");
+  const dim = activeFilter.slice(0, sep);
+  const value = activeFilter.slice(sep + 1);
+  if (dim === "type") return (i.category || "Other") === value;
+  if (dim === "location") return (i.location || "Other") === value;
+  return true;
+}
+
+function itemCard(i) {
+  const e = expiryInfo(i.expiry);
+  const lowStock = Number(i.quantity) <= 1;
+  const cls = e && e.days < 0 ? "expired" : lowStock ? "low" : "";
+  return `
+    <article class="item ${cls}" data-id="${i.id}">
+      <div class="item-top">
+        <div>
+          <div class="item-name">${escapeHtml(i.name)}</div>
+          <div class="item-qty">${Number(i.quantity)} ${escapeHtml(i.unit)}</div>
+        </div>
+      </div>
+      <div class="tags">
+        <span class="tag">${escapeHtml(groupBy === "type" ? i.location || "Other" : i.category || "Other")}</span>
+        ${e ? `<span class="tag ${e.level}">${escapeHtml(e.text)}</span>` : ""}
+        ${lowStock ? `<span class="tag amber">Low stock</span>` : ""}
+      </div>
+      <div class="item-actions">
+        <div class="stepper">
+          <button data-action="dec" aria-label="Decrease">−</button>
+          <span class="q">${Number(i.quantity)}</span>
+          <button data-action="inc" aria-label="Increase">+</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn small" data-action="edit" title="Edit">Edit</button>
+        <button class="btn small danger" data-action="del" title="Delete">✕</button>
+      </div>
+    </article>`;
+}
+
+function renderFilterChips(all) {
+  const lowCount = all.filter((i) => Number(i.quantity) <= 1).length;
+  const expCount = all.filter((i) => {
+    const e = expiryInfo(i.expiry);
+    return e && e.days <= 7;
+  }).length;
+  const values = [...new Set(all.map((i) => groupValue(i)))].sort((a, b) => a.localeCompare(b));
+
+  const chips = [
+    { key: "all", label: "All", count: all.length },
+    { key: "low", label: "Low stock", count: lowCount },
+    { key: "expiring", label: "Expiring", count: expCount },
+    ...values.map((v) => ({
+      key: `${groupBy}:${v}`,
+      label: v,
+      count: all.filter((i) => groupValue(i) === v).length,
+    })),
+  ];
+
+  if (!chips.some((c) => c.key === activeFilter)) activeFilter = "all";
+
+  $("#filter-chips").innerHTML = chips
+    .map(
+      (c) => `
+      <button class="chip ${activeFilter === c.key ? "active" : ""}" data-filter="${escapeHtml(c.key)}">
+        ${escapeHtml(c.label)} <span>${c.count}</span>
+      </button>`
+    )
+    .join("");
+}
+
 function renderInventory() {
   const all = inventory;
   const low = all.filter((i) => Number(i.quantity) <= 1);
@@ -83,62 +176,55 @@ function renderInventory() {
     return e && e.days <= 7;
   });
 
+  const dimensionCount = new Set(all.map((i) => groupValue(i))).size;
+  const dimensionLabel = groupBy === "type" ? "Types" : "Locations";
+
   $("#inventory-stats").innerHTML = `
     <div class="stat"><div class="value">${all.length}</div><div class="label">Items tracked</div></div>
     <div class="stat ${low.length ? "amber" : ""}"><div class="value">${low.length}</div><div class="label">Low stock</div></div>
     <div class="stat ${expiring.length ? "red" : ""}"><div class="value">${expiring.length}</div><div class="label">Expiring soon</div></div>
-    <div class="stat"><div class="value">${new Set(all.map((i) => i.location)).size}</div><div class="label">Locations</div></div>
+    <div class="stat"><div class="value">${dimensionCount}</div><div class="label">${dimensionLabel}</div></div>
   `;
 
-  const search = $("#inventory-search").value.trim().toLowerCase();
-  const filter = $("#inventory-filter").value;
+  renderFilterChips(all);
 
-  const items = all.filter((i) => {
-    if (search && !`${i.name} ${i.category} ${i.location}`.toLowerCase().includes(search)) return false;
-    if (filter === "low" && Number(i.quantity) > 1) return false;
-    if (filter === "expiring") {
-      const e = expiryInfo(i.expiry);
-      if (!e || e.days > 7) return false;
-    }
-    return true;
-  });
+  const search = $("#inventory-search").value.trim().toLowerCase();
+  const items = all.filter(
+    (i) =>
+      matchesFilter(i) &&
+      (!search || `${i.name} ${i.category} ${i.location}`.toLowerCase().includes(search))
+  );
 
   const wrap = $("#inventory-list");
   if (!items.length) {
-    wrap.innerHTML = `<div class="empty">No items here yet. Add something above to start tracking.</div>`;
+    wrap.innerHTML = `<div class="empty">${
+      all.length ? "No items match this filter." : "No items yet. Tap + to add your first item."
+    }</div>`;
     return;
   }
 
-  wrap.innerHTML = items
-    .map((i) => {
-      const e = expiryInfo(i.expiry);
-      const lowStock = Number(i.quantity) <= 1;
-      const cls = e && e.days < 0 ? "expired" : lowStock ? "low" : "";
+  const groups = new Map();
+  for (const i of items) {
+    const key = groupValue(i);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(i);
+  }
+
+  const sortedGroups = [...groups.entries()].sort(
+    (a, b) => (a[0] === "Other") - (b[0] === "Other") || a[0].localeCompare(b[0])
+  );
+
+  wrap.innerHTML = sortedGroups
+    .map(([name, list]) => {
+      const key = `${groupBy}:${name}`;
       return `
-        <article class="item ${cls}" data-id="${i.id}">
-          <div class="item-top">
-            <div>
-              <div class="item-name">${escapeHtml(i.name)}</div>
-              <div class="item-qty">${Number(i.quantity)} ${escapeHtml(i.unit)}</div>
-            </div>
-          </div>
-          <div class="tags">
-            <span class="tag">${escapeHtml(i.category)}</span>
-            <span class="tag">${escapeHtml(i.location)}</span>
-            ${e ? `<span class="tag ${e.level}">${escapeHtml(e.text)}</span>` : ""}
-            ${lowStock ? `<span class="tag amber">Low stock</span>` : ""}
-          </div>
-          <div class="item-actions">
-            <div class="stepper">
-              <button data-action="dec" aria-label="Decrease">−</button>
-              <span class="q">${Number(i.quantity)}</span>
-              <button data-action="inc" aria-label="Increase">+</button>
-            </div>
-            <span class="spacer"></span>
-            <button class="btn small" data-action="edit" title="Edit">Edit</button>
-            <button class="btn small danger" data-action="del" title="Delete">✕</button>
-          </div>
-        </article>`;
+      <details class="group" ${closedGroups.has(key) ? "" : "open"} data-group="${escapeHtml(key)}">
+        <summary>
+          <span class="group-name">${escapeHtml(name)}</span>
+          <span class="group-count">${list.length}</span>
+        </summary>
+        <div class="item-grid">${list.map(itemCard).join("")}</div>
+      </details>`;
     })
     .join("");
 }
@@ -168,7 +254,33 @@ $("#inventory-form").addEventListener("submit", (e) => {
 });
 
 $("#inventory-search").addEventListener("input", renderInventory);
-$("#inventory-filter").addEventListener("change", renderInventory);
+$("#filter-chips").addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-filter]");
+  if (!chip) return;
+  activeFilter = chip.dataset.filter;
+  renderInventory();
+});
+
+function updateGroupToggle() {
+  $$("[data-group-by]").forEach((btn) => {
+    const on = btn.dataset.groupBy === groupBy;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+}
+
+$$("[data-group-by]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (groupBy === btn.dataset.groupBy) return;
+    groupBy = btn.dataset.groupBy;
+    try {
+      localStorage.setItem(GROUP_KEY, groupBy);
+    } catch {}
+    activeFilter = "all";
+    updateGroupToggle();
+    renderInventory();
+  });
+});
 
 $("#inventory-list").addEventListener("click", (e) => {
   const btn = e.target.closest("[data-action]");
@@ -192,6 +304,17 @@ $("#inventory-list").addEventListener("click", (e) => {
   }
 });
 
+$("#inventory-list").addEventListener(
+  "toggle",
+  (e) => {
+    const d = e.target;
+    if (!d.classList || !d.classList.contains("group")) return;
+    if (d.open) closedGroups.delete(d.dataset.group);
+    else closedGroups.add(d.dataset.group);
+  },
+  true
+);
+
 /* ---------- edit dialog ---------- */
 const editDialog = $("#edit-dialog");
 const editForm = $("#edit-form");
@@ -203,6 +326,7 @@ function openEdit(item) {
   editForm.elements.quantity.value = item.quantity;
   editForm.elements.unit.value = item.unit;
   editForm.elements.category.value = item.category;
+  if (!editForm.elements.category.value) editForm.elements.category.value = "Other";
   editForm.elements.location.value = item.location;
   editForm.elements.expiry.value = item.expiry || "";
   editDialog.showModal();
@@ -232,6 +356,24 @@ editForm.addEventListener("submit", (e) => {
 });
 
 /* ---------- init ---------- */
+$("#fab-add").addEventListener("click", () => {
+  const wrap = $("#inventory-form-wrap");
+  wrap.open = true;
+  wrap.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => $("#inventory-form [name='name']").focus(), 300);
+});
+
+if (window.matchMedia("(max-width: 560px)").matches) {
+  $("#inventory-form-wrap").open = false;
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
+updateGroupToggle();
 load();
 setInterval(() => {
   if (!document.hidden && client) load();

@@ -3,8 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#f4efe6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Inventory" />
     <title>Flat Inventory</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -27,14 +34,18 @@
       <section class="view active" id="view-inventory">
         <div class="stats" id="inventory-stats"></div>
 
+        <div class="group-toggle">
+          <span class="group-toggle-label">Group by</span>
+          <div class="segmented" role="group" aria-label="Group inventory by">
+            <button type="button" class="seg active" data-group-by="type" aria-pressed="true">Type</button>
+            <button type="button" class="seg" data-group-by="location" aria-pressed="false">Location</button>
+          </div>
+        </div>
+
         <div class="toolbar">
           <input type="search" id="inventory-search" placeholder="Search items…" />
-          <select id="inventory-filter">
-            <option value="all">All locations</option>
-            <option value="low">Low stock</option>
-            <option value="expiring">Expiring soon</option>
-          </select>
         </div>
+        <div class="chips" id="filter-chips"></div>
 
         <details class="card form-card" id="inventory-form-wrap" open>
           <summary>Add an item</summary>
@@ -42,26 +53,36 @@
             <label class="wide">Name<input name="name" required placeholder="e.g. Milk" /></label>
             <label>Quantity<input name="quantity" type="number" step="any" min="0" value="1" /></label>
             <label>Unit<input name="unit" list="units" value="pcs" /></label>
-            <label>Category<input name="category" list="categories" value="Other" /></label>
+            <label>Category<select name="category">
+              <option>Vegetables</option>
+              <option>Fruits</option>
+              <option>Dairy</option>
+              <option>Drinks</option>
+              <option>Instant &amp; Ready</option>
+              <option>Snacks</option>
+              <option>Meat</option>
+              <option>Grains &amp; Staples</option>
+              <option>Frozen</option>
+              <option>Household</option>
+              <option>Personal Care</option>
+              <option selected>Other</option>
+            </select></label>
             <label>Location<input name="location" list="locations" value="Pantry" /></label>
             <label>Expiry<input name="expiry" type="date" /></label>
             <button type="submit" class="btn primary">Add</button>
           </form>
         </details>
 
-        <div id="inventory-list" class="item-grid"></div>
+        <div id="inventory-list"></div>
       </section>
     </main>
+
+    <button id="fab-add" class="fab" aria-label="Add item">+</button>
 
     <datalist id="units">
       <option>pcs</option><option>kg</option><option>g</option><option>L</option>
       <option>ml</option><option>pack</option><option>bottle</option><option>can</option>
       <option>box</option><option>dozen</option>
-    </datalist>
-    <datalist id="categories">
-      <option>Produce</option><option>Dairy</option><option>Meat</option><option>Grains</option>
-      <option>Snacks</option><option>Beverages</option><option>Frozen</option>
-      <option>Household</option><option>Personal Care</option><option>Other</option>
     </datalist>
     <datalist id="locations">
       <option>Pantry</option><option>Fridge</option><option>Freezer</option>
@@ -76,7 +97,20 @@
         <div class="grid-form">
           <label>Quantity<input name="quantity" type="number" step="any" min="0" /></label>
           <label>Unit<input name="unit" list="units" /></label>
-          <label>Category<input name="category" list="categories" /></label>
+          <label>Category<select name="category">
+            <option>Vegetables</option>
+            <option>Fruits</option>
+            <option>Dairy</option>
+            <option>Drinks</option>
+            <option>Instant &amp; Ready</option>
+            <option>Snacks</option>
+            <option>Meat</option>
+            <option>Grains &amp; Staples</option>
+            <option>Frozen</option>
+            <option>Household</option>
+            <option>Personal Care</option>
+            <option selected>Other</option>
+          </select></label>
           <label>Location<input name="location" list="locations" /></label>
           <label class="wide">Expiry<input name="expiry" type="date" /></label>
         </div>
