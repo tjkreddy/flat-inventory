@@ -1,0 +1,14 @@
+{
+  "name": "flat-tracker",
+  "version": "1.0.0",
+  "description": "Shared flat inventory, shopping list, and budget tracker",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

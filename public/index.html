@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>Flat Inventory</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">🏠</span>
+        <div>
+          <h1>Flat Inventory</h1>
+          <p class="muted">Track what's in the flat</p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="banner" id="config-banner" hidden>
+        Supabase isn't configured yet. Create a project, run <code>supabase/schema.sql</code>,
+        then paste your project URL and anon key into <code>public/config.js</code>.
+      </div>
+
+      <section class="view active" id="view-inventory">
+        <div class="stats" id="inventory-stats"></div>
+
+        <div class="toolbar">
+          <input type="search" id="inventory-search" placeholder="Search items…" />
+          <select id="inventory-filter">
+            <option value="all">All locations</option>
+            <option value="low">Low stock</option>
+            <option value="expiring">Expiring soon</option>
+          </select>
+        </div>
+
+        <details class="card form-card" id="inventory-form-wrap" open>
+          <summary>Add an item</summary>
+          <form id="inventory-form" class="grid-form">
+            <label class="wide">Name<input name="name" required placeholder="e.g. Milk" /></label>
+            <label>Quantity<input name="quantity" type="number" step="any" min="0" value="1" /></label>
+            <label>Unit<input name="unit" list="units" value="pcs" /></label>
+            <label>Category<input name="category" list="categories" value="Other" /></label>
+            <label>Location<input name="location" list="locations" value="Pantry" /></label>
+            <label>Expiry<input name="expiry" type="date" /></label>
+            <button type="submit" class="btn primary">Add</button>
+          </form>
+        </details>
+
+        <div id="inventory-list" class="item-grid"></div>
+      </section>
+    </main>
+
+    <datalist id="units">
+      <option>pcs</option><option>kg</option><option>g</option><option>L</option>
+      <option>ml</option><option>pack</option><option>bottle</option><option>can</option>
+      <option>box</option><option>dozen</option>
+    </datalist>
+    <datalist id="categories">
+      <option>Produce</option><option>Dairy</option><option>Meat</option><option>Grains</option>
+      <option>Snacks</option><option>Beverages</option><option>Frozen</option>
+      <option>Household</option><option>Personal Care</option><option>Other</option>
+    </datalist>
+    <datalist id="locations">
+      <option>Pantry</option><option>Fridge</option><option>Freezer</option>
+      <option>Bathroom</option><option>Other</option>
+    </datalist>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
